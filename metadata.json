@@ -1,0 +1,7 @@
+{
+  "name": "HABITALL · High Construction",
+  "description": "Estudio de alta construcción y arquitectura de retiro para fincas campestres y complejos ecuestres en Yopal, Casanare.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
