@@ -225,8 +225,32 @@ export async function deleteProperty(
   }
 }
 
+export interface LeadSecurityPayload {
+  turnstileToken: string;
+  acceptedDataPolicy: boolean;
+  honeypot?: string;
+}
+
+function mapLeadInvokeError(error: unknown, fallbackMessage: string): string {
+  const errObj = error as { status?: number; context?: { status?: number } } | null | undefined;
+  const status = errObj?.context?.status ?? errObj?.status;
+
+  if (status === 400) {
+    return 'Verifica los datos ingresados, la autorización de datos personales (Ley 1581) y la verificación anti-bot.';
+  }
+  if (status === 403) {
+    return 'La verificación anti-bot es inválida o expiró. Complétala nuevamente e intenta otra vez.';
+  }
+  if (status === 429) {
+    return 'Has realizado demasiadas solicitudes en poco tiempo. Espera unos segundos e intenta nuevamente.';
+  }
+  return fallbackMessage;
+}
+
 // Quotes
-export async function saveQuote(quote: QuoteRequest): Promise<{ success: boolean; quoteCode: string; error?: string }> {
+export async function saveQuote(
+  quote: QuoteRequest & LeadSecurityPayload
+): Promise<{ success: boolean; quoteCode: string; error?: string }> {
   if (!supabase) {
     return {
       success: false,
@@ -235,35 +259,64 @@ export async function saveQuote(quote: QuoteRequest): Promise<{ success: boolean
     };
   }
 
-  const quoteCode = `COT-HAB-${Date.now().toString().slice(-6)}`;
-  const quoteData: any = {
-    quote_code: quoteCode,
-    full_name: quote.fullName,
-    phone: quote.phone,
-    email: quote.email,
-    city: quote.city,
-    sector: quote.sector,
-    service_type: quote.serviceType,
-    area_m2: quote.areaM2,
-    finish_quality: quote.finishQuality,
-    estimated_total_cop: quote.estimatedTotalCop,
-    preferred_date: quote.preferredDate,
-    notes: quote.notes,
-    status: 'Pendiente'
-  };
+  if (!quote.turnstileToken) {
+    return {
+      success: false,
+      quoteCode: '',
+      error: 'Completa la verificación anti-bot antes de enviar tu cotización.'
+    };
+  }
+
+  if (!quote.acceptedDataPolicy) {
+    return {
+      success: false,
+      quoteCode: '',
+      error: 'Debes autorizar el tratamiento de datos personales (Ley 1581 de 2012).'
+    };
+  }
 
   try {
-    const { error } = await (supabase.from('habitall_quotes') as any).insert([quoteData]);
+    const { data, error } = await supabase.functions.invoke('submit-lead', {
+      body: {
+        leadType: 'quote',
+        fullName: quote.fullName,
+        phone: quote.phone,
+        email: quote.email || '',
+        city: quote.city,
+        sector: quote.sector,
+        serviceType: quote.serviceType,
+        areaM2: quote.areaM2,
+        finishQuality: quote.finishQuality,
+        estimatedTotalCop: quote.estimatedTotalCop,
+        preferredDate: quote.preferredDate || '',
+        notes: quote.notes || '',
+        turnstileToken: quote.turnstileToken,
+        acceptedDataPolicy: true,
+        honeypot: quote.honeypot || ''
+      }
+    });
 
     if (error) {
       return {
         success: false,
         quoteCode: '',
-        error: 'No fue posible registrar la cotización en el servidor. Intenta nuevamente.'
+        error: mapLeadInvokeError(
+          error,
+          'No fue posible registrar la cotización en el servidor. Intenta nuevamente.'
+        )
       };
     }
 
-    return { success: true, quoteCode };
+    const response = data as { success?: boolean; quoteCode?: string } | null;
+    if (!response?.success || !response.quoteCode) {
+      return {
+        success: false,
+        quoteCode: '',
+        error: 'No fue posible confirmar el registro de tu cotización. Intenta nuevamente.'
+      };
+    }
+
+    return { success: true, quoteCode: response.quoteCode };
   } catch {
     return {
       success: false,
@@ -311,7 +364,7 @@ export async function fetchQuotes(): Promise<QuoteRecord[]> {
 
 // Consignments (Quiero Vender / Alquilar mi Casa, Finca o Lote)
 export async function saveConsignment(
-  data: Omit<ConsignmentRequest, 'id' | 'consign_code' | 'created_at'>
+  data: Omit<ConsignmentRequest, 'id' | 'consign_code' | 'created_at'> & LeadSecurityPayload
 ): Promise<{ success: boolean; consignCode: string; error?: string }> {
   if (!supabase) {
     return {
@@ -321,41 +374,69 @@ export async function saveConsignment(
     };
   }
 
-  const consignCode = `CNS-HAB-${Date.now().toString().slice(-6)}`;
+  if (!data.turnstileToken) {
+    return {
+      success: false,
+      consignCode: '',
+      error: 'Completa la verificación anti-bot antes de enviar tu solicitud.'
+    };
+  }
+
+  if (!data.acceptedDataPolicy) {
+    return {
+      success: false,
+      consignCode: '',
+      error: 'Debes autorizar el tratamiento de datos personales (Ley 1581 de 2012).'
+    };
+  }
 
   try {
-    const rowPayload: any = {
-      consign_code: consignCode,
-      owner_name: data.ownerName,
-      phone: data.phone,
-      email: data.email,
-      operation_type: data.operationType,
-      property_type: data.propertyType,
-      city: data.city,
-      sector: data.sector,
-      expected_price: data.expectedPrice,
-      area_m2: data.areaM2,
-      built_area_m2: data.builtAreaM2,
-      bedrooms: data.bedrooms,
-      bathrooms: data.bathrooms,
-      has_deed: data.hasDeed,
-      engineering_status: data.engineeringStatus,
-      description: data.description,
-      images: data.images,
-      status: 'Pendiente'
-    };
-
-    const { error } = await (supabase.from('habitall_consignments') as any).insert([rowPayload]);
+    const { data: fnData, error } = await supabase.functions.invoke('submit-lead', {
+      body: {
+        leadType: 'consignment',
+        ownerName: data.ownerName,
+        phone: data.phone,
+        email: data.email || '',
+        operationType: data.operationType,
+        propertyType: data.propertyType,
+        city: data.city,
+        sector: data.sector,
+        expectedPrice: data.expectedPrice,
+        areaM2: data.areaM2,
+        builtAreaM2: data.builtAreaM2,
+        bedrooms: data.bedrooms,
+        bathrooms: data.bathrooms,
+        hasDeed: data.hasDeed,
+        engineeringStatus: data.engineeringStatus,
+        description: data.description || '',
+        images: data.images || [],
+        turnstileToken: data.turnstileToken,
+        acceptedDataPolicy: true,
+        honeypot: data.honeypot || ''
+      }
+    });
 
     if (error) {
       return {
         success: false,
         consignCode: '',
-        error: 'No fue posible registrar la solicitud en el servidor. Intenta nuevamente.'
+        error: mapLeadInvokeError(
+          error,
+          'No fue posible registrar la solicitud en el servidor. Intenta nuevamente.'
+        )
       };
     }
 
-    return { success: true, consignCode };
+    const response = fnData as { success?: boolean; consignCode?: string } | null;
+    if (!response?.success || !response.consignCode) {
+      return {
+        success: false,
+        consignCode: '',
+        error: 'No fue posible confirmar el registro de tu solicitud. Intenta nuevamente.'
+      };
+    }
+
+    return { success: true, consignCode: response.consignCode };
   } catch {
     return {
       success: false,

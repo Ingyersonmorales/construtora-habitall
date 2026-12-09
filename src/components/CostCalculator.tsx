@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { City, QuoteRequest } from '../types';
 import { saveQuote } from '../lib/supabase';
 import { sanitizeInput, validateColombianPhone, isHoneypotTriggered, checkRateLimit } from '../lib/security';
+import { TurnstileWidget } from './TurnstileWidget';
 import { 
   Calculator, 
   HardHat, 
@@ -68,11 +69,14 @@ export const CostCalculator: React.FC<CostCalculatorProps> = ({
   const [notes, setNotes] = useState<string>('');
 
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [generatedQuoteCode, setGeneratedQuoteCode] = useState<string>('');
   const [showProformaModal, setShowProformaModal] = useState<boolean>(false);
   const [honeypot, setHoneypot] = useState<string>('');
   const [securityError, setSecurityError] = useState<string | null>(null);
   const [acceptedDataPolicy, setAcceptedDataPolicy] = useState<boolean>(false);
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileResetTrigger, setTurnstileResetTrigger] = useState<number>(0);
 
   // Base pricing logic per m² in Colombian Pesos
   const getBaseRatePerM2 = () => {
@@ -172,6 +176,14 @@ export const CostCalculator: React.FC<CostCalculatorProps> = ({
       return;
     }
 
+    // 5. Turnstile anti-bot token check
+    if (!turnstileToken) {
+      setSecurityError('Completa la verificación anti-bot antes de enviar tu cotización.');
+      return;
+    }
+
+    setIsSubmitting(true);
+
     const saved = await saveQuote({
       serviceType,
       city: city as any,
@@ -181,11 +193,19 @@ export const CostCalculator: React.FC<CostCalculatorProps> = ({
       topography: topography as any,
       fullName: sanitizeInput(fullName),
       phone: phoneCheck.cleanPhone,
-      email: email ? sanitizeInput(email) : undefined,
+      email: email ? sanitizeInput(email) : '',
       preferredDate: visitDate,
       notes: sanitizeInput(notes),
-      estimatedTotalCop: totalEstimateCop
+      estimatedTotalCop: totalEstimateCop,
+      turnstileToken,
+      acceptedDataPolicy: true,
+      honeypot
     });
+
+    setIsSubmitting(false);
+    setTurnstileToken('');
+    setTurnstileResetTrigger((prev) => prev + 1);
+
     if (!saved.success) {
       setSecurityError(saved.error || 'No se pudo enviar la cotización. Intenta nuevamente.');
       return;
@@ -242,34 +262,38 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
     setPhone('');
     setEmail('');
     setVisitDate('');
+    setAcceptedDataPolicy(false);
+    setTurnstileToken('');
+    setTurnstileResetTrigger((prev) => prev + 1);
   };
 
   return (
-    <section id="cotizador" className="py-16 md:py-24 bg-slate-900 text-white relative bg-blueprint overflow-hidden">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <section id="cotizador" className="py-16 md:py-24 bg-[#141715] text-white relative overflow-hidden border-b border-white/10">
+      <div className="absolute top-1/4 left-0 w-96 h-96 bg-[#9C794D]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 relative z-10">
         
         {/* Section Title */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">
-            <Calculator className="w-3.5 h-3.5 text-amber-400" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#9C794D]/15 text-[#E5C9A3] text-xs font-semibold border border-[#9C794D]/35">
+            <Calculator className="w-3.5 h-3.5 text-[#E5C9A3]" />
             <span>Simulador de Presupuesto & Visita Técnica</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white font-heading tracking-tight">
+          <h2 className="font-serif-editorial text-3xl sm:text-4xl font-normal text-white tracking-tight">
             Calculadora de Construcción en m² (Yopal & Villavicencio)
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto">
+          <p className="text-xs sm:text-sm text-stone-300 max-w-2xl mx-auto">
             Configura tu proyecto en 5 pasos. Conoce el valor aproximado de obra sismorresistente NSR-10 y agenda visita técnica con un Ingeniero Civil en tu predio.
           </p>
         </div>
 
         {/* Wizard Progress Stepper */}
-        <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 backdrop-blur-sm">
+        <div className="bg-[#1C201D]/90 p-4 rounded-2xl border border-white/10 backdrop-blur-sm">
           <div className="flex items-center justify-between relative">
             
             {/* Step Progress Line */}
-            <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-0.5 bg-slate-800 z-0">
+            <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-0.5 bg-white/10 z-0">
               <div 
-                className="h-full bg-amber-500 transition-all duration-300"
+                className="h-full bg-[#9C794D] transition-all duration-300"
                 style={{ width: `${((currentStep - 1) / 4) * 100}%` }}
               />
             </div>
@@ -295,15 +319,15 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                 >
                   <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all ${
                     isCompleted 
-                      ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-500/20' 
+                      ? 'bg-[#9C794D] text-white ring-4 ring-[#9C794D]/25' 
                       : isCurrent 
-                        ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-500/40 font-black' 
-                        : 'bg-slate-800 text-slate-400 border border-slate-700'
+                        ? 'bg-[#E5C9A3] text-[#141715] ring-4 ring-[#9C794D]/40 font-black' 
+                        : 'bg-[#141715] text-stone-400 border border-white/15'
                   }`}>
                     {isCompleted ? <Check className="w-4 h-4 sm:w-5 sm:h-5 stroke-[3]" /> : step.num}
                   </div>
                   <span className={`text-[10px] sm:text-xs font-semibold hidden md:block ${
-                    isCurrent ? 'text-amber-400 font-bold' : 'text-slate-400'
+                    isCurrent ? 'text-[#E5C9A3] font-bold' : 'text-stone-400'
                   }`}>
                     {step.label}
                   </span>
@@ -315,16 +339,16 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
         </div>
 
         {/* Main Wizard Form Container */}
-        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl">
+        <div className="bg-[#181C19] border border-white/10 rounded-3xl p-5 sm:p-8 shadow-2xl">
           
           {/* STEP 1: Select Service */}
           {currentStep === 1 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-bold text-white font-heading">
+                <h3 className="font-serif-editorial text-xl sm:text-2xl font-normal text-white">
                   Paso 1: ¿Qué tipo de proyecto deseas realizar?
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-400">
                   Selecciona la tipología para calibrar las tablas de costos de ingeniería.
                 </p>
               </div>
@@ -369,24 +393,24 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                       onClick={() => setServiceType(item.id)}
                       className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-slate-900 border-amber-500 shadow-lg shadow-amber-500/10'
-                          : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                          ? 'bg-[#1F2420] border-[#9C794D] shadow-lg shadow-black/40 ring-1 ring-[#9C794D]/40'
+                          : 'bg-[#1C201D]/60 border-white/10 hover:border-[#9C794D]/40'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-amber-400'}`}>
+                        <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-[#9C794D] text-white' : 'bg-[#141715] text-[#E5C9A3] border border-white/10'}`}>
                           <Icon className="w-5 h-5" />
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[#9C794D]/20 text-[#E5C9A3] border border-[#9C794D]/30">
                           {item.tag}
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <h4 className="text-sm font-bold text-white font-heading">
+                        <h4 className="font-serif-editorial text-base font-normal text-white">
                           {item.title}
                         </h4>
-                        <p className="text-xs text-slate-400 leading-relaxed">
+                        <p className="text-xs text-stone-400 leading-relaxed">
                           {item.desc}
                         </p>
                       </div>
@@ -401,10 +425,10 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
           {currentStep === 2 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-bold text-white font-heading">
+                <h3 className="font-serif-editorial text-xl sm:text-2xl font-normal text-white">
                   Paso 2: Ubicación y Condiciones del Terreno
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-400">
                   La topografía y la ciudad influyen en el costo de transporte de agregados y cálculo de cimientos.
                 </p>
               </div>
@@ -413,15 +437,15 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                 
                 {/* City */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-amber-500" />
+                  <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#E5C9A3]" />
                     <span>Municipio / Ciudad</span>
                   </label>
                   <select
                     id="calc-city-select"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500 font-semibold"
+                    className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#9C794D] font-semibold"
                   >
                     <option value="Yopal">Yopal (Casanare)</option>
                     <option value="Villavicencio">Villavicencio (Meta)</option>
@@ -435,7 +459,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
                 {/* Sector / Vereda */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
                     <span>Vereda / Sector / Condominio</span>
                   </label>
                   <input
@@ -443,7 +467,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                     placeholder="Ej: Sirivana, Morichal, Vanguardia, El Buque..."
                     value={sector}
                     onChange={(e) => setSector(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-[#9C794D]"
                   />
                 </div>
 
@@ -451,8 +475,8 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
               {/* Topography selector */}
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-amber-500" />
+                <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-[#E5C9A3]" />
                   <span>Topografía del Lote</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -466,12 +490,12 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                       onClick={() => setTopography(top.id as any)}
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                         topography === top.id
-                          ? 'bg-slate-900 border-amber-500 text-white'
-                          : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                          ? 'bg-[#1F2420] border-[#9C794D] text-white'
+                          : 'bg-[#1C201D]/60 border-white/10 text-stone-400 hover:border-[#9C794D]/40'
                       }`}
                     >
                       <span className="text-xs font-bold block mb-1 text-white">{top.title}</span>
-                      <span className="text-[11px] text-slate-400">{top.desc}</span>
+                      <span className="text-[11px] text-stone-400">{top.desc}</span>
                     </div>
                   ))}
                 </div>
@@ -483,21 +507,21 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
           {currentStep === 3 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-bold text-white font-heading">
+                <h3 className="font-serif-editorial text-xl sm:text-2xl font-normal text-white">
                   Paso 3: Metros Cuadrados (m²) y Nivel de Acabados
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-400">
                   Ajusta el área de construcción y los estándares bioclimáticos deseados.
                 </p>
               </div>
 
               {/* Area Slider */}
-              <div className="p-4 bg-slate-900 rounded-2xl border border-slate-800 space-y-3">
+              <div className="p-4 bg-[#1C201D] rounded-2xl border border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  <span className="text-xs font-bold uppercase tracking-wider text-stone-300">
                     Área Total de Construcción:
                   </span>
-                  <span className="text-2xl font-black text-amber-400 font-heading">
+                  <span className="text-2xl font-black text-[#E5C9A3] font-heading">
                     {areaM2} m²
                   </span>
                 </div>
@@ -509,20 +533,20 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                   step="10"
                   value={areaM2}
                   onChange={(e) => setAreaM2(Number(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
+                  className="w-full accent-[#9C794D] cursor-pointer h-2 bg-[#141715] rounded-lg"
                 />
 
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <span className="text-[11px] text-slate-400 font-medium mr-1">Preajustes rápidos:</span>
+                  <span className="text-[11px] text-stone-400 font-medium mr-1">Preajustes rápidos:</span>
                   {[60, 120, 180, 250, 350, 500].map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setAreaM2(preset)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                         areaM2 === preset
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                          ? 'bg-[#E5C9A3] text-[#141715]'
+                          : 'bg-[#141715] text-stone-300 border border-white/10 hover:border-[#9C794D]/50'
                       }`}
                     >
                       {preset} m²
@@ -533,7 +557,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
               {/* Finish Quality Tier Cards */}
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                <label className="text-xs font-bold uppercase tracking-wider text-stone-300">
                   Estándar de Acabados & Aislamiento Bioclimático
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -563,18 +587,18 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                       onClick={() => setFinishQuality(tier.id as any)}
                       className={`p-4 rounded-2xl border-2 transition-all cursor-pointer relative ${
                         finishQuality === tier.id
-                          ? 'bg-slate-900 border-amber-500 shadow-md'
-                          : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                          ? 'bg-[#1F2420] border-[#9C794D] shadow-md'
+                          : 'bg-[#1C201D]/60 border-white/10 hover:border-[#9C794D]/40'
                       }`}
                     >
                       {tier.recommended && (
-                        <span className="absolute -top-2.5 right-3 text-[10px] font-black uppercase bg-amber-500 text-slate-950 px-2 py-0.5 rounded shadow">
+                        <span className="absolute -top-2.5 right-3 text-[10px] font-bold uppercase bg-[#9C794D] text-white px-2 py-0.5 rounded shadow">
                           Recomendado en Llano
                         </span>
                       )}
-                      <h4 className="text-sm font-bold text-white mb-0.5">{tier.title}</h4>
-                      <span className="text-xs font-extrabold text-amber-400 block mb-2">{tier.rate}</span>
-                      <p className="text-[11px] text-slate-400 leading-relaxed">{tier.desc}</p>
+                      <h4 className="font-serif-editorial text-base font-normal text-white mb-0.5">{tier.title}</h4>
+                      <span className="text-xs font-extrabold text-[#E5C9A3] block mb-2">{tier.rate}</span>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">{tier.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -582,60 +606,60 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
               {/* Optional Add-ons */}
               <div className="space-y-2 pt-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                <label className="text-xs font-bold uppercase tracking-wider text-stone-300">
                   Módulos Opcionales Campestres
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <label className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-700">
+                  <label className="flex items-center justify-between p-3 rounded-xl bg-[#1C201D] border border-white/10 cursor-pointer hover:border-[#9C794D]/45">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={addPool}
                         onChange={(e) => setAddPool(e.target.checked)}
-                        className="w-4 h-4 rounded text-amber-500 bg-slate-950 border-slate-700"
+                        className="w-4 h-4 rounded accent-[#9C794D] bg-[#141715] border-white/20"
                       />
-                      <span className="text-xs font-semibold text-slate-200">Piscina en concreto 8x4m + Equipo</span>
+                      <span className="text-xs font-semibold text-stone-200">Piscina en concreto 8x4m + Equipo</span>
                     </div>
-                    <span className="text-xs font-bold text-amber-400">+$ 48M</span>
+                    <span className="text-xs font-bold text-[#E5C9A3]">+$ 48M</span>
                   </label>
 
-                  <label className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-700">
+                  <label className="flex items-center justify-between p-3 rounded-xl bg-[#1C201D] border border-white/10 cursor-pointer hover:border-[#9C794D]/45">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={addKiosk}
                         onChange={(e) => setAddKiosk(e.target.checked)}
-                        className="w-4 h-4 rounded text-amber-500 bg-slate-950 border-slate-700"
+                        className="w-4 h-4 rounded accent-[#9C794D] bg-[#141715] border-white/20"
                       />
-                      <span className="text-xs font-semibold text-slate-200">Kiosko Tradicional & Asador Llanero</span>
+                      <span className="text-xs font-semibold text-stone-200">Kiosko Tradicional & Asador Llanero</span>
                     </div>
-                    <span className="text-xs font-bold text-amber-400">+$ 28M</span>
+                    <span className="text-xs font-bold text-[#E5C9A3]">+$ 28M</span>
                   </label>
 
-                  <label className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-700">
+                  <label className="flex items-center justify-between p-3 rounded-xl bg-[#1C201D] border border-white/10 cursor-pointer hover:border-[#9C794D]/45">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={addSolar}
                         onChange={(e) => setAddSolar(e.target.checked)}
-                        className="w-4 h-4 rounded text-amber-500 bg-slate-950 border-slate-700"
+                        className="w-4 h-4 rounded accent-[#9C794D] bg-[#141715] border-white/20"
                       />
-                      <span className="text-xs font-semibold text-slate-200">Sistema Solar Fotovoltaico 4kW</span>
+                      <span className="text-xs font-semibold text-stone-200">Sistema Solar Fotovoltaico 4kW</span>
                     </div>
-                    <span className="text-xs font-bold text-amber-400">+$ 22M</span>
+                    <span className="text-xs font-bold text-[#E5C9A3]">+$ 22M</span>
                   </label>
 
-                  <label className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-700">
+                  <label className="flex items-center justify-between p-3 rounded-xl bg-[#1C201D] border border-white/10 cursor-pointer hover:border-[#9C794D]/45">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={addFence}
                         onChange={(e) => setAddFence(e.target.checked)}
-                        className="w-4 h-4 rounded text-amber-500 bg-slate-950 border-slate-700"
+                        className="w-4 h-4 rounded accent-[#9C794D] bg-[#141715] border-white/20"
                       />
-                      <span className="text-xs font-semibold text-slate-200">Cerramiento Perimetral en Malla</span>
+                      <span className="text-xs font-semibold text-stone-200">Cerramiento Perimetral en Malla</span>
                     </div>
-                    <span className="text-xs font-bold text-amber-400">+$ 14M</span>
+                    <span className="text-xs font-bold text-[#E5C9A3]">+$ 14M</span>
                   </label>
                 </div>
               </div>
@@ -647,30 +671,30 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
           {currentStep === 4 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-bold text-white font-heading">
+                <h3 className="font-serif-editorial text-xl sm:text-2xl font-normal text-white">
                   Paso 4: Presupuesto Estimado & Desglose de Rubros
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-400">
                   Cálculo referencial bajo normas NSR-10 y rendimientos de mano de obra en los Llanos Orientales.
                 </p>
               </div>
 
               {/* Big Grand Total Box */}
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border-2 border-amber-500/50 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="p-6 rounded-2xl bg-gradient-to-br from-[#1F2420] to-[#141715] border-2 border-[#9C794D]/60 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-center sm:text-left space-y-1">
-                  <span className="text-xs uppercase tracking-widest font-extrabold text-amber-400 block">
+                  <span className="text-xs uppercase tracking-widest font-bold text-[#E5C9A3] block">
                     Presupuesto Global Estimado
                   </span>
                   <div className="text-3xl sm:text-4xl font-black text-white font-heading">
-                    $ {totalEstimateCop.toLocaleString('es-CO')} <span className="text-lg text-amber-400">COP</span>
+                    $ {totalEstimateCop.toLocaleString('es-CO')} <span className="text-lg text-[#E5C9A3]">COP</span>
                   </div>
-                  <span className="text-xs text-slate-400 block">
+                  <span className="text-xs text-stone-400 block">
                     Para {areaM2} m² en {city} ({finishQuality})
                   </span>
                 </div>
 
                 <div className="text-center sm:text-right">
-                  <span className="text-[11px] text-emerald-400 font-bold bg-emerald-950/80 border border-emerald-500/40 px-3 py-1 rounded-full inline-block">
+                  <span className="text-[11px] text-emerald-300 font-semibold bg-emerald-950/70 border border-emerald-500/35 px-3 py-1 rounded-full inline-block">
                     ✓ Incluye Dirección de Obra & Póliza
                   </span>
                 </div>
@@ -678,45 +702,45 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
               {/* Itemized Breakdown Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <div className="p-3.5 bg-[#1C201D] rounded-xl border border-white/10 space-y-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-slate-300">1. Cimentación & Estructura NSR-10 (40%)</span>
-                    <span className="text-amber-400">$ {structuralCost.toLocaleString('es-CO')}</span>
+                    <span className="text-stone-200">1. Cimentación & Estructura NSR-10 (40%)</span>
+                    <span className="text-[#E5C9A3]">$ {structuralCost.toLocaleString('es-CO')}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Zapatas, vigas de amarre, columnas en concreto de 3000 PSI y cubierta.</p>
+                  <p className="text-[11px] text-stone-400">Zapatas, vigas de amarre, columnas en concreto de 3000 PSI y cubierta.</p>
                 </div>
 
-                <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <div className="p-3.5 bg-[#1C201D] rounded-xl border border-white/10 space-y-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-slate-300">2. Mampostería & Redes RETIE (25%)</span>
-                    <span className="text-amber-400">$ {masonryCost.toLocaleString('es-CO')}</span>
+                    <span className="text-stone-200">2. Mampostería & Redes RETIE (25%)</span>
+                    <span className="text-[#E5C9A3]">$ {masonryCost.toLocaleString('es-CO')}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Muros, pañetes, instalaciones hidrosanitarias y cuadro de cargas eléctrico.</p>
+                  <p className="text-[11px] text-stone-400">Muros, pañetes, instalaciones hidrosanitarias y cuadro de cargas eléctrico.</p>
                 </div>
 
-                <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <div className="p-3.5 bg-[#1C201D] rounded-xl border border-white/10 space-y-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-slate-300">3. Acabados, Ventanería & Baños (25%)</span>
-                    <span className="text-amber-400">$ {finishesCost.toLocaleString('es-CO')}</span>
+                    <span className="text-stone-200">3. Acabados, Ventanería & Baños (25%)</span>
+                    <span className="text-[#E5C9A3]">$ {finishesCost.toLocaleString('es-CO')}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Pisos, enchapes, carpintería en madera, cocina integral y pintura lavable.</p>
+                  <p className="text-[11px] text-stone-400">Pisos, enchapes, carpintería en madera, cocina integral y pintura lavable.</p>
                 </div>
 
-                <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <div className="p-3.5 bg-[#1C201D] rounded-xl border border-white/10 space-y-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-slate-300">4. Dirección de Obra & Pólizas (10%)</span>
-                    <span className="text-amber-400">$ {managementAndPermits.toLocaleString('es-CO')}</span>
+                    <span className="text-stone-200">4. Dirección de Obra & Pólizas (10%)</span>
+                    <span className="text-[#E5C9A3]">$ {managementAndPermits.toLocaleString('es-CO')}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Honorarios de Ingeniero Residente, seguridad social y pólizas de estabilidad.</p>
+                  <p className="text-[11px] text-stone-400">Honorarios de Ingeniero Residente, seguridad social y pólizas de estabilidad.</p>
                 </div>
               </div>
 
               {/* Callout to Step 5 */}
-              <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 font-bold">
+              <div className="p-4 bg-[#9C794D]/15 border border-[#9C794D]/35 rounded-2xl flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#9C794D] text-white flex items-center justify-center shrink-0 font-bold">
                   <HardHat className="w-6 h-6" />
                 </div>
-                <div className="text-xs text-slate-300">
+                <div className="text-xs text-stone-300">
                   <strong className="text-white block font-bold">Siguiente paso: Visita técnica en tu predio</strong>
                   Un Ingeniero Civil de HABITALL inspeccionará el suelo, medirá los niveles del terreno y ajustará el presupuesto definitivo sin costo inicial.
                 </div>
@@ -744,15 +768,15 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                   />
 
                   {securityError && (
-                    <div className="p-3 bg-red-500/15 border border-red-500/30 rounded-xl text-red-300 text-xs flex items-center gap-2">
+                    <div className="p-3 bg-red-500/15 border border-red-500/30 rounded-xl text-red-200 text-xs flex items-center gap-2">
                       <span>⚠️ {securityError}</span>
                     </div>
                   )}
                   <div className="space-y-1">
-                    <h3 className="text-lg sm:text-xl font-bold text-white font-heading">
+                    <h3 className="font-serif-editorial text-xl sm:text-2xl font-normal text-white">
                       Paso 5: Agendar Visita Técnica en Terreno con Ingeniero
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-stone-400">
                       Ingresa tus datos de contacto para asignar el profesional y coordinar la cita en Yopal o Villavicencio.
                     </p>
                   </div>
@@ -760,8 +784,8 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Full Name */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-amber-500" />
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-[#E5C9A3]" />
                         <span>Nombre Completo *</span>
                       </label>
                       <input
@@ -770,14 +794,14 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                         placeholder="Ej: Ing. Jorge Suárez"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-[#9C794D]"
                       />
                     </div>
 
                     {/* Phone / WhatsApp */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <Phone className="w-3.5 h-3.5 text-amber-500" />
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-[#E5C9A3]" />
                         <span>Teléfono / WhatsApp *</span>
                       </label>
                       <input
@@ -786,14 +810,14 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                         placeholder="Ej: 310 456 7890"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-[#9C794D]"
                       />
                     </div>
 
                     {/* Email */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-amber-500" />
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-[#E5C9A3]" />
                         <span>Correo Electrónico</span>
                       </label>
                       <input
@@ -801,21 +825,21 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                         placeholder="ejemplo@correo.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-[#9C794D]"
                       />
                     </div>
 
                     {/* Preferred Date */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-amber-500" />
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#E5C9A3]" />
                         <span>Fecha Tentativa de Visita</span>
                       </label>
                       <input
                         type="date"
                         value={visitDate}
                         onChange={(e) => setVisitDate(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#9C794D]"
                       />
                     </div>
                   </div>
@@ -823,13 +847,13 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                   {/* Engineer Selection & Notes */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-300">
                         Ingeniero Asignado (Sede Llanos)
                       </label>
                       <select
                         value={engineerPreference}
                         onChange={(e) => setEngineerPreference(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#9C794D]"
                       >
                         <option value="Ing. Carlos E. Moreno (Sede Yopal - Casanare)">Ing. Carlos E. Moreno (Sede Yopal - Casanare)</option>
                         <option value="Ing. Laura M. Cárdenas (Sede Villavicencio - Meta)">Ing. Laura M. Cárdenas (Sede Villavicencio - Meta)</option>
@@ -838,7 +862,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-300">
                         Observaciones Adicionales
                       </label>
                       <input
@@ -847,64 +871,84 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                         placeholder="Ej: Tengo escritura, el lote tiene pozo de agua..."
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C201D] border border-white/15 rounded-xl p-3 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-[#9C794D]"
                       />
                     </div>
                   </div>
 
                   {/* Ley 1581 de 2012 / Habeas Data Authorization */}
-                  <div className="flex items-start gap-2.5 p-3 bg-slate-900/70 rounded-xl border border-slate-800">
+                  <div className="flex items-start gap-2.5 p-3 bg-[#1C201D]/80 rounded-xl border border-white/10">
                     <input
                       type="checkbox"
                       id="chk-quote-habeas"
                       required
                       checked={acceptedDataPolicy}
                       onChange={(e) => setAcceptedDataPolicy(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded text-amber-500 bg-slate-800 border-slate-700 focus:ring-amber-500 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded accent-[#9C794D] bg-[#141715] border-white/20 focus:ring-[#9C794D] cursor-pointer"
                     />
-                    <label htmlFor="chk-quote-habeas" className="text-[11px] sm:text-xs text-slate-300 leading-relaxed cursor-pointer">
+                    <label htmlFor="chk-quote-habeas" className="text-[11px] sm:text-xs text-stone-300 leading-relaxed cursor-pointer">
                       Autorizo de manera previa, expresa e informada el tratamiento de mis datos personales conforme a la <strong>Ley 1581 de 2012</strong> (Política de Tratamiento de Datos Personales de HABITALL). *
                     </label>
                   </div>
 
+                  {/* Cloudflare Turnstile Anti-Bot Verification */}
+                  <div className="p-3.5 bg-[#1C201D]/80 rounded-xl border border-white/10">
+                    <TurnstileWidget
+                      onVerify={setTurnstileToken}
+                      resetTrigger={turnstileResetTrigger}
+                      theme="dark"
+                    />
+                  </div>
+
                   {/* Submit Button */}
-                  <div className="pt-3">
+                  <div className="pt-2">
                     <button
                       id="btn-confirm-visit"
                       type="submit"
-                      className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-2xl shadow-amber-500/30 transition-all transform hover:-translate-y-0.5 cursor-pointer"
+                      disabled={isSubmitting || !turnstileToken}
+                      className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-[#E5C9A3] hover:bg-[#d8b88a] text-[#141715] font-black text-sm sm:text-base shadow-2xl shadow-black/40 transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                     >
-                      <MessageCircle className="w-5 h-5 fill-slate-950" />
-                      <span>Confirmar y Enviar Solicitud a WhatsApp de Ingenieros</span>
+                      <MessageCircle className="w-5 h-5 fill-[#141715]" />
+                      <span>
+                        {isSubmitting
+                          ? 'Enviando solicitud...'
+                          : 'Confirmar y Enviar Solicitud a WhatsApp de Ingenieros'}
+                      </span>
                     </button>
                   </div>
                 </form>
               ) : (
                 /* Success Screen */
                 <div className="text-center py-8 space-y-5">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
+                  <div className="w-16 h-16 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-900/40">
                     <CheckCircle2 className="w-10 h-10 stroke-[2.5]" />
                   </div>
                   <div className="space-y-2">
-                    <h4 className="text-2xl font-extrabold text-white font-heading">
+                    <h4 className="font-serif-editorial text-2xl sm:text-3xl font-normal text-white">
                       ¡Cotización Generada & Solicitud Registrada!
                     </h4>
-                    <p className="text-sm text-slate-300 max-w-md mx-auto">
+                    <p className="text-sm text-stone-300 max-w-md mx-auto">
                       Se ha preparado la orden de visita técnica para <strong>{fullName || 'Cliente'}</strong> en {city}. Nuestro equipo de ingenieros te contactará por WhatsApp para coordinar la hora exacta.
                     </p>
                   </div>
 
-                  <div className="p-4 bg-slate-900 rounded-2xl border border-slate-800 max-w-lg mx-auto text-left text-xs space-y-2">
-                    <div className="flex justify-between border-b border-slate-800 pb-1.5">
-                      <span className="text-slate-400">Total Estimado de Obra:</span>
-                      <strong className="text-amber-400 font-bold">$ {totalEstimateCop.toLocaleString('es-CO')} COP</strong>
+                  <div className="p-4 bg-[#1C201D] rounded-2xl border border-white/10 max-w-lg mx-auto text-left text-xs space-y-2">
+                    {generatedQuoteCode && (
+                      <div className="flex justify-between border-b border-white/10 pb-1.5">
+                        <span className="text-stone-400">Radicado:</span>
+                        <strong className="text-[#E5C9A3] font-mono">{generatedQuoteCode}</strong>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-b border-white/10 pb-1.5">
+                      <span className="text-stone-400">Total Estimado de Obra:</span>
+                      <strong className="text-[#E5C9A3] font-bold">$ {totalEstimateCop.toLocaleString('es-CO')} COP</strong>
                     </div>
-                    <div className="flex justify-between border-b border-slate-800 pb-1.5">
-                      <span className="text-slate-400">Área Proyectada:</span>
+                    <div className="flex justify-between border-b border-white/10 pb-1.5">
+                      <span className="text-stone-400">Área Proyectada:</span>
                       <strong className="text-white">{areaM2} m² ({finishQuality})</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Sede a Cargo:</span>
+                      <span className="text-stone-400">Sede a Cargo:</span>
                       <strong className="text-white">{city} ({engineerPreference})</strong>
                     </div>
                   </div>
@@ -912,7 +956,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                   <div className="flex justify-center gap-3 pt-2">
                     <button
                       onClick={resetForm}
-                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-2"
+                      className="px-5 py-2.5 rounded-xl bg-[#1C201D] hover:bg-[#262B27] border border-white/10 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
                     >
                       <RefreshCw className="w-4 h-4" />
                       <span>Calcular otro proyecto</span>
@@ -920,7 +964,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
                     <button
                       onClick={() => setShowProformaModal(true)}
-                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-2"
+                      className="px-5 py-2.5 rounded-xl bg-[#9C794D] hover:bg-[#b08a5a] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
                     >
                       <Printer className="w-4 h-4" />
                       <span>Ver Proforma & Descargar PDF</span>
@@ -934,22 +978,22 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
           {/* Stepper Navigation Buttons */}
           {!isSubmitted && (
-            <div className="flex items-center justify-between pt-6 mt-6 border-t border-slate-800">
+            <div className="flex items-center justify-between pt-6 mt-6 border-t border-white/10">
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={currentStep === 1}
                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
                   currentStep === 1
-                    ? 'text-slate-600 opacity-50 cursor-not-allowed'
-                    : 'text-slate-300 bg-slate-900 hover:bg-slate-800'
+                    ? 'text-stone-600 opacity-50 cursor-not-allowed'
+                    : 'text-stone-200 bg-[#1C201D] border border-white/10 hover:border-[#9C794D]/50 cursor-pointer'
                 }`}
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Anterior</span>
               </button>
 
-              <div className="text-xs text-slate-500 font-semibold">
+              <div className="text-xs text-stone-400 font-semibold">
                 Paso {currentStep} de 5
               </div>
 
@@ -958,7 +1002,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
                   type="button"
                   id={`calc-btn-next-step-${currentStep}`}
                   onClick={handleNext}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 transition-transform active:scale-95 cursor-pointer"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5C9A3] hover:bg-[#d8b88a] text-[#141715] font-bold text-xs shadow-md shadow-black/30 transition-transform active:scale-95 cursor-pointer"
                 >
                   <span>Siguiente Paso</span>
                   <ArrowRight className="w-4 h-4" />
@@ -975,26 +1019,26 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
 
       {/* Proforma Modal */}
       {showProformaModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#181C19] border border-white/15 rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl text-stone-100">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
-                <h3 className="font-extrabold text-lg text-white">HABITALL INGENIERÍA</h3>
-                <p className="text-xs text-slate-400">Proforma Técnica de Cotización Llanos Orientales</p>
+                <h3 className="font-serif-editorial text-xl text-white">HABITALL INGENIERÍA</h3>
+                <p className="text-xs text-stone-400">Proforma Técnica de Cotización Llanos Orientales</p>
               </div>
               <button 
                 onClick={() => setShowProformaModal(false)}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                className="p-2 rounded-xl bg-[#1C201D] hover:bg-[#262B27] border border-white/10 text-stone-300 cursor-pointer"
               >
                 ✕
               </button>
             </div>
-            <div className="space-y-2 text-xs bg-slate-950/60 p-4 rounded-2xl border border-slate-800">
-              <div className="flex justify-between"><span className="text-slate-400">Código:</span><span className="font-mono font-bold text-amber-400">{generatedQuoteCode || 'COT-HAB-2026-ONLINE'}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Cliente:</span><span className="font-bold text-white">{fullName || 'Cliente Interesado'} ({phone || 'WhatsApp'})</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Ubicación:</span><span>{city} {sector ? ' - ' + sector : ''}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Área:</span><span>{areaM2} m² ({finishQuality})</span></div>
-              <div className="flex justify-between pt-2 border-t border-slate-800 text-sm font-bold text-amber-400">
+            <div className="space-y-2 text-xs bg-[#141715] p-4 rounded-2xl border border-white/10">
+              <div className="flex justify-between"><span className="text-stone-400">Código:</span><span className="font-mono font-bold text-[#E5C9A3]">{generatedQuoteCode || 'COT-HAB-2026-ONLINE'}</span></div>
+              <div className="flex justify-between"><span className="text-stone-400">Cliente:</span><span className="font-bold text-white">{fullName || 'Cliente Interesado'} ({phone || 'WhatsApp'})</span></div>
+              <div className="flex justify-between"><span className="text-stone-400">Ubicación:</span><span>{city} {sector ? ' - ' + sector : ''}</span></div>
+              <div className="flex justify-between"><span className="text-stone-400">Área:</span><span>{areaM2} m² ({finishQuality})</span></div>
+              <div className="flex justify-between pt-2 border-t border-white/10 text-sm font-bold text-[#E5C9A3]">
                 <span>TOTAL ESTIMADO:</span>
                 <span>$ {totalEstimateCop.toLocaleString('es-CO')} COP</span>
               </div>
@@ -1002,7 +1046,7 @@ Por favor confirmar disponibilidad del Ingeniero para la visita.`
             <div className="flex justify-end gap-3 pt-2">
               <button 
                 onClick={() => window.print()}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl bg-[#E5C9A3] hover:bg-[#d8b88a] text-[#141715] font-black text-xs flex items-center gap-2 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 Imprimir / Guardar en PDF

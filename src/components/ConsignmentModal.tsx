@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PropertyType, EngineeringStatus } from '../types';
 import { saveConsignment } from '../lib/supabase';
 import { sanitizeInput, validateColombianPhone, isHoneypotTriggered, checkRateLimit, isValidImageUrl } from '../lib/security';
+import { TurnstileWidget } from './TurnstileWidget';
 import { 
   X, 
   Home, 
@@ -53,6 +54,8 @@ export const ConsignmentModal: React.FC<ConsignmentModalProps> = ({
   const [honeypot, setHoneypot] = useState('');
   const [securityError, setSecurityError] = useState<string | null>(null);
   const [acceptedDataPolicy, setAcceptedDataPolicy] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetTrigger, setTurnstileResetTrigger] = useState(0);
 
   if (!isOpen) return null;
 
@@ -87,6 +90,12 @@ export const ConsignmentModal: React.FC<ConsignmentModalProps> = ({
       return;
     }
 
+    // 5. Turnstile anti-bot token check
+    if (!turnstileToken) {
+      setSecurityError('Completa la verificación anti-bot antes de enviar tu solicitud.');
+      return;
+    }
+
     const rawImages = imagesText
       .split(',')
       .map(s => s.trim())
@@ -116,10 +125,16 @@ export const ConsignmentModal: React.FC<ConsignmentModalProps> = ({
       hasDeed,
       engineeringStatus,
       description: sanitizeInput(description),
-      images: rawImages
+      images: rawImages,
+      turnstileToken,
+      acceptedDataPolicy: true,
+      honeypot
     });
 
     setIsSubmitting(false);
+    setTurnstileToken('');
+    setTurnstileResetTrigger((prev) => prev + 1);
+
     if (!res.success) {
       setSecurityError(res.error || 'No fue posible registrar tu solicitud en este momento. Intenta nuevamente.');
       return;
@@ -155,6 +170,8 @@ export const ConsignmentModal: React.FC<ConsignmentModalProps> = ({
     setEmail('');
     setDescription('');
     setAcceptedDataPolicy(false);
+    setTurnstileToken('');
+    setTurnstileResetTrigger((prev) => prev + 1);
     onClose();
   };
 
@@ -438,6 +455,15 @@ export const ConsignmentModal: React.FC<ConsignmentModalProps> = ({
                 </label>
               </div>
 
+              {/* Cloudflare Turnstile Anti-Bot Verification */}
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
+                <TurnstileWidget
+                  onVerify={setTurnstileToken}
+                  resetTrigger={turnstileResetTrigger}
+                  theme="dark"
+                />
+              </div>
+
               {/* Submit Action */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
                 <button
@@ -449,8 +475,8 @@ export const ConsignmentModal: React.FC<ConsignmentModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-2 shadow-xl shadow-amber-500/25 transition-all"
+                  disabled={isSubmitting || !turnstileToken}
+                  className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-2 shadow-xl shadow-amber-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <MessageCircle className="w-4 h-4 fill-slate-950" />
                   {isSubmitting ? 'Enviando...' : 'Enviar y Contactar por WhatsApp'}
