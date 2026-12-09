@@ -73,16 +73,13 @@ CREATE POLICY "habitall_properties_admin_delete"
 
 -- ============================================================================
 -- 3. Políticas para public.habitall_quotes
---    - INSERT permitido para formularios públicos (anon, authenticated)
+--    - INSERT público revocado en RLS: los envíos públicos se procesan
+--      EXCLUSIVAMENTE vía Edge Function `submit-lead` con service_role
+--      (Turnstile + rate limit por IP + validación server-side).
 --    - SELECT / UPDATE / DELETE solo para administradores (app_metadata.role = 'admin')
 -- ============================================================================
 
 DROP POLICY IF EXISTS "habitall_quotes_public_insert" ON public.habitall_quotes;
-CREATE POLICY "habitall_quotes_public_insert"
-  ON public.habitall_quotes
-  FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
 
 DROP POLICY IF EXISTS "habitall_quotes_admin_select" ON public.habitall_quotes;
 CREATE POLICY "habitall_quotes_admin_select"
@@ -108,16 +105,13 @@ CREATE POLICY "habitall_quotes_admin_delete"
 
 -- ============================================================================
 -- 4. Políticas para public.habitall_consignments
---    - INSERT permitido para formularios públicos (anon, authenticated)
+--    - INSERT público revocado en RLS: los envíos públicos se procesan
+--      EXCLUSIVAMENTE vía Edge Function `submit-lead` con service_role
+--      (Turnstile + rate limit por IP + validación server-side).
 --    - SELECT / UPDATE / DELETE solo para administradores (app_metadata.role = 'admin')
 -- ============================================================================
 
 DROP POLICY IF EXISTS "habitall_consignments_public_insert" ON public.habitall_consignments;
-CREATE POLICY "habitall_consignments_public_insert"
-  ON public.habitall_consignments
-  FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
 
 DROP POLICY IF EXISTS "habitall_consignments_admin_select" ON public.habitall_consignments;
 CREATE POLICY "habitall_consignments_admin_select"
