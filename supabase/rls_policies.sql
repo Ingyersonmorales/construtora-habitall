@@ -1,10 +1,40 @@
 -- HABITALL - Políticas Row Level Security (RLS) idempotentes para Supabase
 -- Ejecutar en el SQL Editor de Supabase Dashboard.
 
+-- 0. Crear tabla habitall_consignments si aún no existe
+CREATE TABLE IF NOT EXISTS public.habitall_consignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  consign_code text NOT NULL,
+  owner_name text NOT NULL,
+  phone text NOT NULL,
+  email text,
+  operation_type text NOT NULL,
+  property_type text NOT NULL,
+  city text NOT NULL,
+  sector text NOT NULL,
+  expected_price numeric NOT NULL DEFAULT 0,
+  area_m2 numeric NOT NULL DEFAULT 0,
+  built_area_m2 numeric,
+  bedrooms integer,
+  bathrooms integer,
+  has_deed boolean NOT NULL DEFAULT false,
+  engineering_status text,
+  description text,
+  images text[] DEFAULT '{}',
+  status text NOT NULL DEFAULT 'Pendiente',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- 1. Habilitar RLS en todas las tablas públicas
 ALTER TABLE IF EXISTS public.habitall_properties ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.habitall_quotes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.habitall_consignments ENABLE ROW LEVEL SECURITY;
+
+-- 1.1 Eliminar políticas antiguas permisivas si existen
+DROP POLICY IF EXISTS "Gestion habitall_properties" ON public.habitall_properties;
+DROP POLICY IF EXISTS "Lectura publica habitall_properties" ON public.habitall_properties;
+DROP POLICY IF EXISTS "Insertar habitall_quotes" ON public.habitall_quotes;
+DROP POLICY IF EXISTS "Lectura habitall_quotes" ON public.habitall_quotes;
 
 -- ============================================================================
 -- 2. Políticas para public.habitall_properties
