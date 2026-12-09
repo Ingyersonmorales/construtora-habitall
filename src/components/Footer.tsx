@@ -92,9 +92,9 @@ export const Footer: React.FC<FooterProps> = ({
               <span>Sede Yopal</span>
             </h4>
             <div className="space-y-2 text-xs text-stone-400">
-              <p className="text-stone-200 font-medium">Carrera 20 # 9-45, Oficina 302</p>
-              <p>Edificio Centro Empresarial Yopal</p>
-              <p className="text-stone-300">Casanare, Colombia</p>
+              <p className="text-stone-200 font-medium">Calle 38A # 23-37</p>
+              <p>Yopal, Casanare</p>
+              <p className="text-stone-300">Colombia</p>
               <p className="text-[#E5C9A3] font-semibold pt-1">Tel: +57 (608) 635-4420</p>
               <p className="text-[#E5C9A3] font-semibold">Móvil: +57 310 456 7890</p>
             </div>

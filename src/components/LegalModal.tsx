@@ -146,7 +146,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5 text-xs">
                   <div><span className="text-slate-400">Razón Social:</span> <strong className="text-white">HABITALL SAS [POR COMPLETAR]</strong></div>
                   <div><span className="text-slate-400">NIT:</span> <strong className="text-amber-400">[POR COMPLETAR]</strong></div>
-                  <div><span className="text-slate-400">Dirección de Notificación Judicial:</span> <strong className="text-white">[POR COMPLETAR] — Yopal (Casanare) / Villavicencio (Meta), Colombia</strong></div>
+                  <div><span className="text-slate-400">Dirección de Notificación Judicial:</span> <strong className="text-white">Calle 38A # 23-37, Yopal, Casanare — Colombia</strong></div>
                 </div>
 
                 <h4 className="font-bold text-white text-sm">2. Finalidad de la Recolección de Datos</h4>
