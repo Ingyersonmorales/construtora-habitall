@@ -21,7 +21,6 @@ interface HeaderProps {
   activeSection: string;
   onNavigate: (sectionId: string) => void;
   onOpenAdmin?: () => void;
-  onOpenConsignment?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -30,7 +29,6 @@ export const Header: React.FC<HeaderProps> = ({
   activeSection,
   onNavigate,
   onOpenAdmin,
-  onOpenConsignment,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

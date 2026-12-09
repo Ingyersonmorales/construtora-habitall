@@ -11,7 +11,6 @@ import { PropertyModal } from './components/PropertyModal';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { AdminPropertyManager } from './components/AdminPropertyManager';
 import { AdminLoginModal } from './components/AdminLoginModal';
-import { ConsignmentModal } from './components/ConsignmentModal';
 import { LegalModal, LegalTab } from './components/LegalModal';
 import { CookieBanner } from './components/CookieBanner';
 import { PROPERTIES_DATA } from './data/properties';
@@ -29,7 +28,6 @@ export default function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
-  const [isConsignmentOpen, setIsConsignmentOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab>('habeas-data');
 
@@ -135,7 +133,6 @@ export default function App() {
             setIsAdminOpen(true);
           }
         }}
-        onOpenConsignment={() => setIsConsignmentOpen(true)}
       />
 
       {/* Main Content Sections */}
@@ -202,16 +199,6 @@ export default function App() {
         isOpen={isLegalModalOpen}
         onClose={() => setIsLegalModalOpen(false)}
         initialTab={legalTab}
-      />
-
-      {/* Consignment Modal (Quiero Vender / Alquilar mi Casa) */}
-      <ConsignmentModal
-        isOpen={isConsignmentOpen}
-        onClose={() => setIsConsignmentOpen(false)}
-        onOpenLegalModal={(tab) => {
-          setLegalTab(tab);
-          setIsLegalModalOpen(true);
-        }}
       />
 
       {/* Footer */}
