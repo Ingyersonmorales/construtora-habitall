@@ -1,74 +1,81 @@
 @import "tailwindcss";
 
+:root {
+  --brand-primary: #1A211B;
+  --brand-secondary: #3D4E3F;
+  --brand-bronze: #9C794D;
+  --brand-bronze-soft: #C8A77B;
+  --brand-emerald: #1B5E20;
+  --bg-editorial: #FCF9F4;
+}
+
 @layer base {
-  :root {
-    --font-display: 'Playfair Display', Georgia, serif;
-    --font-body: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-tech: 'Space Grotesk', ui-monospace, monospace;
-    
-    --color-surface: #0e1511;
-    --color-surface-container: #1b2820;
-    --color-surface-high: #242c27;
-    --color-surface-highest: #2f3632;
-    --color-gold: #d4af37;
-    --color-gold-hover: #e5c460;
-    --color-sand: #c2b8a3;
-    --color-chalk: #f9f8f6;
-    --color-border: rgba(194, 184, 163, 0.15);
+  html {
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
   }
 
-  body {
-    font-family: var(--font-body);
-    background-color: var(--color-surface);
-    color: #dde4dd;
-    overflow-x: hidden;
-  }
-
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
-  }
-
-  .font-tech {
-    font-family: var(--font-tech);
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 }
 
-/* Architectural blueprint grid & hairline utilities */
-.bg-blueprint-grid {
+.font-serif-editorial {
+  font-family: 'Noto Serif', Georgia, serif;
+}
+
+@keyframes heroKenBurns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+.hero-ken-burns {
+  animation: heroKenBurns 20s infinite alternate ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ken-burns {
+    animation: none;
+  }
+}
+
+/* Custom architectural blueprint pattern */
+.bg-blueprint {
+  background-color: #0b1120;
   background-image: 
-    linear-gradient(to right, rgba(194, 184, 163, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(194, 184, 163, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(rgba(245, 158, 11, 0.15) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 32px 32px;
 }
 
-.bg-blueprint-fine {
+.bg-blueprint-light {
+  background-color: #f8fafc;
   background-image: 
-    linear-gradient(to right, rgba(212, 175, 55, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
-  background-size: 16px 16px;
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px;
 }
 
-.architectural-glow {
-  box-shadow: 0 24px 48px -12px rgba(5, 8, 6, 0.85);
-}
-
-/* Zero radius enforcement */
-* {
-  border-radius: 0 !important;
-}
-
-/* Custom delicate architectural scrollbar */
+/* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #0e1511;
+  background: #0f172a;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #242c27;
-  border: 1px solid rgba(194, 184, 163, 0.1);
+  background: #334155;
+  border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #d4af37;
+  background: #f59e0b;
 }

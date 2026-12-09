@@ -1,7 +1,6 @@
 {
-  "name": "HABITALL · High Construction",
-  "description": "Estudio de alta construcción y arquitectura de retiro para fincas campestres y complejos ecuestres en Yopal, Casanare.",
+  "name": "HABITALL - Inmobiliaria y Construcción Llanos Orientales",
+  "description": "Plataforma inmobiliaria y de servicios de construcción e ingeniería civil en Yopal y Villavicencio (Colombia). Catálogo de propiedades verificado y cotizador de obra llave en mano.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
-
