@@ -2,9 +2,8 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Property, QuoteRequest, QuoteRecord, ConsignmentRequest } from '../types';
 import { PROPERTIES_DATA } from '../data/properties';
 
-const meta = import.meta as any;
-const supabaseUrl = meta?.env?.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = meta?.env?.VITE_SUPABASE_ANON_KEY as string | undefined;
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn(
