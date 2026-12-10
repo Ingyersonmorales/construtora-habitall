@@ -36,8 +36,8 @@ export const SKETCHUP_PROJECTS: SketchupProject[] = [
       'Despiece estructural y lista base de materiales',
     ],
     images: [
-      '/projects/cabana-4x6/render_fachada_frontal.png',
-      '/projects/cabana-4x6/render_ecohotel_conjunto.png',
+      '/projects/cabana-4x6/cabana_4x6_portada.jpg',
+      '/projects/cabana-4x6/cabana_4x6_vistas_nocturnas.jpg',
       '/projects/cabana-4x6/03_interior_sala.png',
       '/projects/cabana-4x6/04_interior_habitacion.png',
       '/projects/cabana-4x6/05_planta.png',
