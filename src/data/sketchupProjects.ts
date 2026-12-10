@@ -103,8 +103,8 @@ export const SKETCHUP_PROJECTS: SketchupProject[] = [
     categoryLabel: 'Cabañas & Glamping',
     dimensions: '6.0 m × 7.0 m',
     areaM2: 42,
-    levels: '1 Nivel',
-    spaces: ['Zona social abierta', '2 alcobas o 1 suite + estudio', 'Baño privado', 'Porche cubierto'],
+    levels: '1 Nivel + Altillo',
+    spaces: ['Zona social abierta y cocina', 'Altillo panorámico', 'Baño privado', 'Deck y alberca exterior'],
     summary:
       'Formato equilibrado para fincas de descanso o renta turística de corta estancia, con proporción ideal para lotes campestres en Casanare y Meta.',
     deliverables: [
@@ -113,11 +113,11 @@ export const SKETCHUP_PROJECTS: SketchupProject[] = [
       'Asesoría de implantación en tu lote',
     ],
     images: [
+      '/projects/cabana-6x7/cabana_6x7_obra_real.jpg',
+      '/projects/cabana-6x7/cabana_6x7_altillo.jpg',
+      '/projects/cabana-6x7/cabana_6x7_interior_cocina.jpg',
       '/projects/cabana-6x7/73_FINAL_FACHADA.png',
-      '/projects/cabana-6x7/72_FINAL_FRONTAL.png',
       '/projects/cabana-6x7/43_ALBERCA_CONJUNTO.png',
-      '/projects/cabana-6x7/40_DECK_PERSPECTIVA.png',
-      '/projects/cabana-6x7/31_SALA.png',
       '/projects/cabana-6x7/35_PLANTA_MOB.png',
     ],
     availableAs: ['Planos Digitales', 'Construcción Llave en Mano'],
