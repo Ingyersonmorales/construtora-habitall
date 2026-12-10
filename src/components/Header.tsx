@@ -8,6 +8,7 @@ import {
   X,
   Building,
   HardHat, 
+  BookOpen,
   ShieldCheck, 
   Compass, 
   MessageCircle,
@@ -45,8 +46,8 @@ export const Header: React.FC<HeaderProps> = ({
   const navLinks = [
     { id: 'proyectos', label: 'Planos y Proyectos', icon: Compass },
     { id: 'propiedades', label: 'Alquiler y Ventas', icon: Building },
+    { id: 'guia-cabanas', label: 'Guía Cabañas', icon: BookOpen },
     { id: 'servicios', label: 'Servicios de Construcción', icon: HardHat },
-    { id: 'garantia', label: 'Ingeniería & Confianza', icon: ShieldCheck },
     { id: 'sectores', label: 'Guía del Llano', icon: Compass },
     { id: 'nosotros', label: 'Nosotros', icon: Building },
   ];

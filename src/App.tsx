@@ -4,6 +4,7 @@ import { Hero } from './components/Hero';
 import { ProjectsCatalog } from './components/ProjectsCatalog';
 import { PropertyCatalog } from './components/PropertyCatalog';
 import { ConstructionServices } from './components/ConstructionServices';
+import { CabinGuideSection } from './components/CabinGuideSection';
 import { LlanosMapExplorer } from './components/LlanosMapExplorer';
 import { AboutSection } from './components/AboutSection';
 import { Footer } from './components/Footer';
@@ -174,6 +175,9 @@ export default function App() {
 
         {/* Engineering & Construction Services Module */}
         <ConstructionServices />
+
+        {/* Guía Práctica para Construir Cabañas en Colombia */}
+        <CabinGuideSection />
 
         {/* Llanos Regional Sector Guide & Map Explorer */}
         <LlanosMapExplorer
