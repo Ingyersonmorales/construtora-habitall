@@ -31,7 +31,7 @@ export const SKETCHUP_PROJECTS: SketchupProject[] = [
     summary:
       'Diseño modular optimizado para glamping, ecohoteles o vivienda campestre inicial. Pensada en estructura metálica/madera y rápida ejecución en campo.',
     deliverables: [
-      'Modelo 3D SketchUp y vistas de fachada',
+      'Modelado 3D arquitectónico y vistas de fachada',
       'Planos arquitectónicos y de cimentación (zapatas)',
       'Despiece estructural y lista base de materiales',
     ],
@@ -112,7 +112,7 @@ export const SKETCHUP_PROJECTS: SketchupProject[] = [
       'Formato equilibrado para fincas de descanso o renta turística de corta estancia, con proporción ideal para lotes campestres en Casanare y Meta.',
     deliverables: [
       'Planos en PDF y CAD listos para obra',
-      'Modelado 3D en SketchUp',
+      'Modelado 3D arquitectónico y renders',
       'Asesoría de implantación en tu lote',
     ],
     images: [

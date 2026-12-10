@@ -49,7 +49,7 @@ export const ProjectsCatalog: React.FC = () => {
           <div className="space-y-2.5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#9C794D]/12 text-[#7A5C36] text-xs font-semibold border border-[#9C794D]/25">
               <Compass className="w-3.5 h-3.5 text-[#9C794D]" />
-              <span>Diseños propios en SketchUp • Planos o Construcción</span>
+              <span>Diseños Propios &amp; Arquitectura 3D • Planos o Construcción</span>
             </div>
             <h2 className="font-serif-editorial text-3xl sm:text-4xl font-normal tracking-tight text-[#1A211B]">
               Planos y Proyectos Arquitectónicos
