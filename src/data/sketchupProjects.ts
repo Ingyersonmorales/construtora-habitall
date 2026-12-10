@@ -90,7 +90,10 @@ export const SKETCHUP_PROJECTS: SketchupProject[] = [
       'Guía constructiva para ejecución en sitio',
     ],
     images: [
-      '/projects/cabana-1-agua/concepto_1_agua.jpg',
+      '/projects/cabana-1-agua/cabana_1_agua_vista1.jpg',
+      '/projects/cabana-1-agua/cabana_1_agua_frontal.jpg',
+      '/projects/cabana-1-agua/cabana_1_agua_posterior.jpg',
+      '/projects/cabana-1-agua/cabana_1_agua_vista2.jpg',
     ],
     availableAs: ['Planos Digitales', 'Construcción Llave en Mano'],
     badge: 'Bioclimática',
