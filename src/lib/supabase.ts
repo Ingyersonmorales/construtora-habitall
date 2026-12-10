@@ -1,6 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Property, QuoteRequest, QuoteRecord, ConsignmentRequest } from '../types';
-import { PROPERTIES_DATA } from '../data/properties';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -97,37 +96,24 @@ function mapPropertyToRow(prop: Property): any {
 }
 
 export async function fetchProperties(): Promise<Property[]> {
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('habitall_properties')
-        .select('*')
-        .order('created_at', { ascending: false });
+  if (!supabase) return [];
 
-      if (!error && data && data.length > 0) {
-        const cloudProps = data.map(mapRowToProperty);
-        const localCustom = getLocalProperties();
-        const merged = [...cloudProps, ...localCustom];
-        PROPERTIES_DATA.forEach(p => {
-          if (!merged.some(cp => cp.code === p.code || cp.title === p.title)) {
-            merged.push(p);
-          }
-        });
-        return merged;
-      }
-    } catch (err) {
-      console.warn('Error connecting to Supabase properties:', err);
+  try {
+    const { data, error } = await supabase
+      .from('habitall_properties')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.warn('Error connecting to Supabase properties:', error);
+      return [];
     }
+
+    return Array.isArray(data) ? data.map(mapRowToProperty) : [];
+  } catch (err) {
+    console.warn('Error connecting to Supabase properties:', err);
+    return [];
   }
-
-  const localProps = getLocalProperties();
-  const merged = [...localProps];
-  PROPERTIES_DATA.forEach(p => {
-    if (!merged.some(cp => cp.code === p.code || cp.title === p.title)) {
-      merged.push(p);
-    }
-  });
-  return merged;
 }
 
 function isUnauthorizedRlsError(err: { code?: string; status?: number; message?: string } | null | undefined): boolean {

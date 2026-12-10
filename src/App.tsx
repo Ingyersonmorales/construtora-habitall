@@ -14,12 +14,11 @@ import { AdminPropertyManager } from './components/AdminPropertyManager';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { LegalModal, LegalTab } from './components/LegalModal';
 import { CookieBanner } from './components/CookieBanner';
-import { PROPERTIES_DATA } from './data/properties';
 import { fetchProperties, supabase } from './lib/supabase';
 import { City, Property, PropertyType } from './types';
 
 export default function App() {
-  const [properties, setProperties] = useState<Property[]>(PROPERTIES_DATA);
+  const [properties, setProperties] = useState<Property[]>([]);
   const [selectedCity, setSelectedCity] = useState<City>('Todos');
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [primarySection, setPrimarySection] = useState<'proyectos' | 'propiedades'>('proyectos');
@@ -67,11 +66,10 @@ export default function App() {
   const loadLiveProperties = async () => {
     try {
       const data = await fetchProperties();
-      if (data && data.length > 0) {
-        setProperties(data);
-      }
+      setProperties(data);
     } catch (err) {
       console.warn('Error loading live properties:', err);
+      setProperties([]);
     }
   };
 

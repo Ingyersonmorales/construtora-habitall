@@ -261,25 +261,49 @@ export const PropertyCatalog: React.FC<PropertyCatalogProps> = ({
           </div>
         ) : (
           /* Empty State */
-          <div className="text-center py-16 bg-white rounded-2xl border border-[#E8E3DC] p-8 space-y-4 shadow-sm">
-            <div className="w-14 h-14 rounded-full bg-[#E9DFD1] text-[#9C794D] flex items-center justify-center mx-auto">
-              <Search className="w-7 h-7" />
+          properties.length === 0 ? (
+            <div className="text-center py-16 bg-white rounded-2xl border border-[#E8E3DC] p-8 space-y-4 shadow-sm">
+              <div className="w-14 h-14 rounded-full bg-[#E9DFD1] text-[#9C794D] flex items-center justify-center mx-auto">
+                <Building className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="font-serif-editorial text-xl font-normal text-[#1A211B]">
+                  Próximamente nuevos inmuebles disponibles
+                </h3>
+                <p className="text-xs sm:text-sm text-[#585D57] max-w-md mx-auto">
+                  Estamos cargando nuestro inventario verificado en Yopal y Villavicencio. Si buscas un lote, casa o finca en específico, escríbenos directamente por WhatsApp.
+                </p>
+              </div>
+              <a
+                href="https://wa.me/573104829180?text=Hola%20HABITALL%20by%20Artemisa,%20busco%20informaci%C3%B3n%20sobre%20inmuebles%20en%20alquiler%20o%20venta."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#9C794D] text-white font-semibold text-xs hover:bg-[#B08A5A] transition-colors"
+              >
+                Consultar disponibilidad por WhatsApp
+              </a>
             </div>
-            <div className="space-y-1">
-              <h3 className="font-serif-editorial text-xl font-normal text-[#1A211B]">
-                No encontramos inmuebles con esos filtros
-              </h3>
-              <p className="text-xs sm:text-sm text-[#585D57] max-w-md mx-auto">
-                Intenta ajustando la ciudad, el tipo de propiedad o el texto de búsqueda.
-              </p>
+          ) : (
+            <div className="text-center py-16 bg-white rounded-2xl border border-[#E8E3DC] p-8 space-y-4 shadow-sm">
+              <div className="w-14 h-14 rounded-full bg-[#E9DFD1] text-[#9C794D] flex items-center justify-center mx-auto">
+                <Search className="w-7 h-7" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-serif-editorial text-xl font-normal text-[#1A211B]">
+                  No encontramos inmuebles con esos filtros
+                </h3>
+                <p className="text-xs sm:text-sm text-[#585D57] max-w-md mx-auto">
+                  Intenta ajustando la ciudad, el tipo de propiedad o el texto de búsqueda.
+                </p>
+              </div>
+              <button
+                onClick={handleResetFilters}
+                className="px-5 py-2.5 rounded-xl bg-[#1A211B] text-[#E5C9A3] font-semibold text-xs hover:bg-[#2C382E] transition-colors cursor-pointer"
+              >
+                Restablecer todos los filtros
+              </button>
             </div>
-            <button
-              onClick={handleResetFilters}
-              className="px-5 py-2.5 rounded-xl bg-[#1A211B] text-[#E5C9A3] font-semibold text-xs hover:bg-[#2C382E] transition-colors cursor-pointer"
-            >
-              Restablecer todos los filtros
-            </button>
-          </div>
+          )
         )}
 
       </div>
